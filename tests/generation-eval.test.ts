@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import type { RuntimePlan } from "../packages/ir/src/index";
+import { createLLMInterpreter } from "../packages/llm/src/index";
 import {
   createMockEvalProvider,
   evaluateChecks,
@@ -58,6 +59,77 @@ test("generation eval runs the real pipeline and counts repairs", async () => {
   assert.equal(counter.firstAttemptValid, false);
   assert.equal(counter.attempts, 2);
   assert.equal(counter.status, "rendered");
+});
+
+test("generation eval keeps each provider's model, endpoint and credentials together", async () => {
+  const requests: unknown[] = [];
+  const plan = {
+    specVersion: "runtime-plan/v1",
+    id: "eval",
+    version: 1,
+    capabilities: { domWrite: true },
+    root: { type: "text", value: "Hello" },
+  };
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    requests.push({
+      url: String(input),
+      model: JSON.parse(String(init?.body)).model,
+      authorization: headers.get("authorization"),
+      apiKey: headers.get("x-api-key"),
+    });
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify(plan) } }],
+      content: [{ type: "tool_use", name: "runtime_plan", input: plan }],
+    });
+  };
+  const previous = process.env;
+  process.env = {
+    ...previous,
+    RENDERIFY_LLM_PROVIDER: "openai",
+    RENDERIFY_LLM_MODEL: "unrelated-model",
+    RENDERIFY_LLM_API_KEY: "unrelated-key",
+    RENDERIFY_LLM_BASE_URL: "https://unrelated.example/v1",
+  };
+  try {
+    const report = await runGenerationEval({
+      providers: ["openai", "anthropic"].map((name) => ({
+        name,
+        model: `${name}-eval`,
+        createInterpreter: () =>
+          createLLMInterpreter({
+            provider: name,
+            providerOptions: {
+              apiKey: `${name}-key`,
+              model: `${name}-eval`,
+              ...(name === "openai" && { baseUrl: "https://proxy.example/v1" }),
+              fetchImpl,
+            },
+          }),
+      })),
+      cases: [{ id: "hello", lane: "declarative", prompt: "Say hello" }],
+    });
+    assert.deepEqual(requests, [
+      {
+        url: "https://proxy.example/v1/chat/completions",
+        model: "openai-eval",
+        authorization: "Bearer openai-key",
+        apiKey: null,
+      },
+      {
+        url: "https://api.anthropic.com/v1/messages",
+        model: "anthropic-eval",
+        authorization: null,
+        apiKey: "anthropic-key",
+      },
+    ]);
+    assert.deepEqual(
+      report.providers.map((p) => p.summary.rendered),
+      [1, 1],
+    );
+  } finally {
+    process.env = previous;
+  }
 });
 
 test("generation eval checks explain why a plan misses the prompt", () => {

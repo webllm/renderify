@@ -123,8 +123,9 @@ class InstrumentedInterpreter implements LLMInterpreter {
 
   constructor(private readonly inner: LLMInterpreter) {}
 
-  configure(options: Record<string, unknown>): void {
-    this.inner.configure(options);
+  configure(): void {
+    // The eval factory owns the entire provider configuration. App startup
+    // would otherwise mix one provider's key with another provider's URL.
   }
 
   async generateResponse(req: LLMRequest): Promise<LLMResponse> {

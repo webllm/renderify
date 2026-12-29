@@ -48,7 +48,10 @@ exercise generation, repair, policy, and rendering:
 pnpm eval:generation -- --mock
 ```
 
-For live providers, set credentials and optionally pick providers and cases:
+For live providers, set credentials and optionally pick providers and cases.
+Each interpreter uses its own `RENDERIFY_EVAL_<PROVIDER>_*` settings and
+provider defaults. The Playground's `RENDERIFY_LLM_*` model, endpoint, and
+credentials do not configure these interpreters.
 
 ```bash
 RENDERIFY_EVAL_OPENAI_API_KEY=sk-... \
