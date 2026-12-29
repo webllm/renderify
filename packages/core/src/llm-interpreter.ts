@@ -38,6 +38,8 @@ export interface LLMStructuredResponse<T = unknown> {
 }
 
 export interface LLMInterpreter {
+  /** Allow a preconfigured interpreter to scope the app's startup settings. */
+  filterAppConfig?(options: Record<string, unknown>): Record<string, unknown>;
   configure(options: Record<string, unknown>): void;
   generateResponse(req: LLMRequest): Promise<LLMResponse>;
   generateResponseStream?(

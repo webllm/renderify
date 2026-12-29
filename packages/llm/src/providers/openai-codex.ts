@@ -24,6 +24,7 @@ import {
   pickLLMReliabilityOptions,
   pickPositiveInt,
   pickString,
+  providerConfigFilter,
   readErrorResponse,
   resolveFetch,
   resolveLLMReliabilityOptions,
@@ -147,7 +148,10 @@ export class OpenAICodexLLMInterpreter implements LLMInterpreter {
   private reliability = resolveLLMReliabilityOptions();
   private readonly reliabilityState = createLLMReliabilityState();
 
+  readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: OpenAICodexLLMInterpreterOptions = {}) {
+    this.filterAppConfig = providerConfigFilter("openai-codex", { ...options });
     this.configure({ ...options });
     if (options.fetchImpl) {
       this.fetchImpl = options.fetchImpl;

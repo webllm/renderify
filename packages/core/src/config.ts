@@ -99,6 +99,18 @@ export class DefaultRenderifyConfig implements RenderifyConfig {
 
   async load(overrides?: Partial<RenderifyConfigValues>) {
     const env = getEnvironmentValues();
+    if (
+      env.llmProvider &&
+      overrides?.llmProvider !== undefined &&
+      parseLlmProvider(overrides.llmProvider) !== env.llmProvider
+    ) {
+      // A credential and endpoint scoped to one provider must not follow a
+      // programmatic switch to another provider.
+      delete env.llmApiKey;
+      delete env.llmBaseUrl;
+      delete env.llmModel;
+      delete env.llmReasoningEffort;
+    }
     const hasExplicitLlmModel =
       typeof env.llmModel === "string" ||
       typeof overrides?.llmModel === "string";

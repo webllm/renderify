@@ -23,6 +23,7 @@ import {
   pickLLMReliabilityOptions,
   pickPositiveInt,
   pickString,
+  providerConfigFilter,
   readErrorResponse,
   resolveFetch,
   resolveLLMReliabilityOptions,
@@ -113,7 +114,10 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
   private reliability = resolveLLMReliabilityOptions();
   private readonly reliabilityState = createLLMReliabilityState();
 
+  readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: AnthropicLLMInterpreterOptions = {}) {
+    this.filterAppConfig = providerConfigFilter("anthropic", { ...options });
     this.configure({ ...options });
     if (options.fetchImpl) {
       this.fetchImpl = options.fetchImpl;

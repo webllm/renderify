@@ -23,6 +23,7 @@ import {
   pickLLMReliabilityOptions,
   pickPositiveInt,
   pickString,
+  providerConfigFilter,
   readErrorResponse,
   resolveFetch,
   resolveLLMReliabilityOptions,
@@ -109,7 +110,10 @@ export class OpenAILLMInterpreter implements LLMInterpreter {
   private reliability = resolveLLMReliabilityOptions();
   private readonly reliabilityState = createLLMReliabilityState();
 
+  readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: OpenAILLMInterpreterOptions = {}) {
+    this.filterAppConfig = providerConfigFilter("openai", { ...options });
     this.configure({ ...options });
     if (options.fetchImpl) {
       this.fetchImpl = options.fetchImpl;

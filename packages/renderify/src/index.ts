@@ -144,7 +144,11 @@ export function createRenderify(
     llm:
       options.llm ??
       createLLMInterpreter({
-        provider: options.llmProvider,
+        provider:
+          options.llmProvider ??
+          (typeof process !== "undefined"
+            ? process.env?.RENDERIFY_LLM_PROVIDER
+            : undefined),
         providerOptions: options.llmProviderOptions,
       }),
     codegen: options.codegen ?? new DefaultCodeGenerator(),

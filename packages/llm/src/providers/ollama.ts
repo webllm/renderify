@@ -19,6 +19,7 @@ import {
   pickLLMReliabilityOptions,
   pickPositiveInt,
   pickString,
+  providerConfigFilter,
   readErrorResponse,
   resolveFetch,
   resolveLLMReliabilityOptions,
@@ -63,7 +64,10 @@ export class OllamaLLMInterpreter implements LLMInterpreter {
   private reliability = resolveLLMReliabilityOptions();
   private readonly reliabilityState = createLLMReliabilityState();
 
+  readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: OllamaLLMInterpreterOptions = {}) {
+    this.filterAppConfig = providerConfigFilter("ollama", { ...options });
     this.configure({ ...options });
     if (options.fetchImpl) {
       this.fetchImpl = options.fetchImpl;

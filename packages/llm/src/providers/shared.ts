@@ -84,6 +84,42 @@ export function pickString(
   return undefined;
 }
 
+/**
+ * An app snapshot can include defaults for a different provider. Never
+ * combine those settings with this interpreter's credentials. Direct calls
+ * to configure() can still update a connection explicitly.
+ */
+export function providerConfigFilter(
+  provider: string,
+  initial: Record<string, unknown>,
+) {
+  const hasModel = pickString(initial, "model", "llmModel") !== undefined;
+  const hasEndpoint =
+    pickString(initial, "baseUrl", "llmBaseUrl") !== undefined;
+  const hasKey =
+    pickString(initial, "apiKey", "accessToken", "llmApiKey") !== undefined;
+  return (options: Record<string, unknown>): Record<string, unknown> => {
+    const source = pickString(options, "llmProvider");
+    if (source && source.toLowerCase() !== provider) return {};
+
+    const filtered = { ...options };
+    if (hasModel) {
+      delete filtered.llmModel;
+      delete filtered.model;
+    }
+    if (hasEndpoint) {
+      delete filtered.llmBaseUrl;
+      delete filtered.baseUrl;
+    }
+    if (hasKey) {
+      delete filtered.llmApiKey;
+      delete filtered.apiKey;
+      delete filtered.accessToken;
+    }
+    return filtered;
+  };
+}
+
 export function pickPositiveInt(
   source: Record<string, unknown>,
   ...keys: string[]

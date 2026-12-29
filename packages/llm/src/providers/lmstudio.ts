@@ -3,6 +3,7 @@ import {
   OpenAILLMInterpreter,
   type OpenAILLMInterpreterOptions,
 } from "./openai";
+import { providerConfigFilter } from "./shared";
 
 export interface LMStudioLLMInterpreterOptions
   extends OpenAILLMInterpreterOptions {
@@ -14,6 +15,8 @@ export interface LMStudioLLMInterpreterOptions
 const DEFAULT_API_KEY = "lm-studio";
 
 export class LMStudioLLMInterpreter extends OpenAILLMInterpreter {
+  override readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: LMStudioLLMInterpreterOptions = {}) {
     super({
       ...options,
@@ -24,6 +27,7 @@ export class LMStudioLLMInterpreter extends OpenAILLMInterpreter {
       ),
       model: resolveValue(options.model, LLM_PROVIDER_DEFAULTS.lmstudio.model),
     });
+    this.filterAppConfig = providerConfigFilter("lmstudio", { ...options });
   }
 
   configure(options: Record<string, unknown>): void {

@@ -73,6 +73,13 @@ RENDERIFY_LLM_USE_STRUCTURED_OUTPUT=true|false
 
 ### Programmatic Configuration
 
+The `renderify` package's `createRenderify()` selects the provider from
+`RENDERIFY_LLM_PROVIDER` unless you pass `llmProvider` or inject an interpreter.
+When you switch providers in code, supply credentials for the selected provider.
+Settings scoped to another provider in the environment stay with that provider.
+Built-in interpreters retain the model, endpoint, and credentials supplied to
+their constructors when the app starts.
+
 ```ts
 import { createLLMInterpreter } from "@renderify/llm";
 

@@ -283,7 +283,9 @@ export class RenderifyApp {
       }
 
       await this.deps.config.load(this.deps.configLoadOverrides);
-      this.deps.llm.configure(this.deps.config.snapshot());
+      const settings = this.deps.config.snapshot();
+      const { llm } = this.deps;
+      llm.configure(llm.filterAppConfig?.(settings) ?? settings);
       await this.deps.context.initialize();
 
       const policyOverrides =

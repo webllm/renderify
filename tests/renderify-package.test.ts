@@ -11,12 +11,15 @@ import type {
 } from "../packages/core/src/index";
 import type { RuntimePlan } from "../packages/ir/src/index";
 import {
+  AnthropicLLMInterpreter,
+  createLLMInterpreter,
   createRenderify,
   createTrustedInteractiveSession,
   LMStudioLLMInterpreter,
   lmstudioLLMProvider,
   OllamaLLMInterpreter,
   type OpenAICodexReasoningEffort,
+  OpenAILLMInterpreter,
   ollamaLLMProvider,
   renderPlanOnce,
   renderPromptOnce,
@@ -221,5 +224,87 @@ test("renderify facade keeps explicit runtime options over config defaults", asy
     );
   } finally {
     await app.stop();
+  }
+});
+
+test("app startup respects the injected provider's endpoint, model and credentials", async () => {
+  const original = process.env;
+  process.env = {
+    ...original,
+    RENDERIFY_LLM_PROVIDER: "openai",
+    RENDERIFY_LLM_MODEL: "environment-model",
+    RENDERIFY_LLM_API_KEY: "environment-key",
+    RENDERIFY_LLM_BASE_URL: "https://environment.example/v1",
+  };
+  try {
+    for (const provider of ["openai", "anthropic"]) {
+      const requests: unknown[] = [];
+      const llm = createLLMInterpreter({
+        provider,
+        providerOptions: {
+          apiKey: "explicit-key",
+          baseUrl: "https://explicit.example/v1",
+          model: "explicit-model",
+          fetchImpl: async (url: RequestInfo | URL, init?: RequestInit) => {
+            const headers = new Headers(init?.headers);
+            requests.push([
+              String(url),
+              JSON.parse(String(init?.body)).model,
+              headers.get("x-api-key") ?? headers.get("authorization"),
+            ]);
+            return Response.json({
+              content: [{ type: "text", text: "ok" }],
+              choices: [{ message: { content: "ok" } }],
+            });
+          },
+        },
+      });
+      const { app } = createRenderify({ llm });
+      await app.start();
+      try {
+        await llm.generateResponse({ prompt: "hello" });
+        const isOpenAI = provider === "openai";
+        assert.deepEqual(requests, [
+          [
+            "https://explicit.example/v1/" +
+              (isOpenAI ? "chat/completions" : "messages"),
+            "explicit-model",
+            isOpenAI ? "Bearer explicit-key" : "explicit-key",
+          ],
+        ]);
+      } finally {
+        await app.stop();
+      }
+    }
+  } finally {
+    process.env = original;
+  }
+});
+
+test("the facade selects the Anthropic interpreter from the environment", async () => {
+  const original = process.env;
+  process.env = {
+    ...original,
+    RENDERIFY_LLM_PROVIDER: "ANTHROPIC",
+    RENDERIFY_LLM_MODEL: "environment-model",
+    RENDERIFY_LLM_API_KEY: "environment-key",
+    RENDERIFY_LLM_BASE_URL: "https://anthropic.example/v1",
+  };
+  try {
+    const { dependencies } = createRenderify();
+    assert.ok(dependencies.llm instanceof AnthropicLLMInterpreter);
+    const explicit = createRenderify({ llmProvider: "openai" });
+    assert.ok(explicit.dependencies.llm instanceof OpenAILLMInterpreter);
+    await explicit.app.start();
+    try {
+      const config = explicit.dependencies.config;
+      assert.equal(config.get("llmModel"), "gpt-6.1-terra");
+      assert.equal(config.get("llmBaseUrl"), "https://api.openai.com/v1");
+      assert.equal(config.get("llmApiKey"), undefined);
+    } finally {
+      await explicit.app.stop();
+    }
+  } finally {
+    process.env = original;
   }
 });

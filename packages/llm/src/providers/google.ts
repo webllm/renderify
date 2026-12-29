@@ -23,6 +23,7 @@ import {
   pickLLMReliabilityOptions,
   pickPositiveInt,
   pickString,
+  providerConfigFilter,
   readErrorResponse,
   resolveFetch,
   resolveLLMReliabilityOptions,
@@ -85,7 +86,10 @@ export class GoogleLLMInterpreter implements LLMInterpreter {
   private reliability = resolveLLMReliabilityOptions();
   private readonly reliabilityState = createLLMReliabilityState();
 
+  readonly filterAppConfig: ReturnType<typeof providerConfigFilter>;
+
   constructor(options: GoogleLLMInterpreterOptions = {}) {
+    this.filterAppConfig = providerConfigFilter("google", { ...options });
     this.configure({ ...options });
     if (options.fetchImpl) {
       this.fetchImpl = options.fetchImpl;
