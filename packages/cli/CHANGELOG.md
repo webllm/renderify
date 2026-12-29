@@ -1,5 +1,17 @@
 # @renderify/cli
 
+## 0.11.1
+
+### Patch Changes
+
+- dc73270: Upgrade the Anthropic default to `claude-sonnet-5-6`. Use automatic tool selection without sampling parameters and validate tool input or JSON locally. Sonnet 5.6 uses low effort and a default limit of 18,432 tokens to accommodate thinking. Explicit `maxTokens` limits still apply. Truncated responses now surface an error.
+- 7c23281: Switch the OpenAI default from the retired GPT-5 mini to `gpt-6.1-terra`. At release, standard short-context prices per million tokens rise from $0.25 to $1 for input and from $2 to $5 for output. Remove or update explicit model pins in `RENDERIFY_LLM_MODEL`, provider options, or the Next.js template's `OPENAI_MODEL`. Custom model IDs still take precedence.
+- Updated dependencies [dc73270]
+- Updated dependencies [7c23281]
+- Updated dependencies [25a0226]
+  - @renderify/core@0.11.1
+  - @renderify/llm@0.11.1
+
 ## 0.11.0
 
 ### Minor Changes
