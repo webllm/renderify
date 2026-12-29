@@ -265,7 +265,7 @@ test("config bounds Spark latency unless timeout is explicit", async () => {
   }
 });
 
-test("config derives local-provider defaults when only provider is configured", async (t) => {
+test("config derives provider defaults when only provider is configured", async (t) => {
   const previousProvider = process.env.RENDERIFY_LLM_PROVIDER;
   const previousModel = process.env.RENDERIFY_LLM_MODEL;
   const previousBaseUrl = process.env.RENDERIFY_LLM_BASE_URL;
@@ -275,6 +275,11 @@ test("config derives local-provider defaults when only provider is configured", 
 
   try {
     const cases = [
+      {
+        provider: "anthropic",
+        model: "claude-sonnet-5-6",
+        baseUrl: "https://api.anthropic.com/v1",
+      },
       {
         provider: "ollama",
         model: "qwen2.5-coder:7b",

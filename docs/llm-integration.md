@@ -13,7 +13,7 @@ Renderify supports multiple LLM providers for generating UI from natural languag
 | --------------- | -------------------- | ---------------- |
 | OpenAI          | `gpt-6.1-terra`      | `@renderify/llm` |
 | OpenAI Codex    | `gpt-5.5`            | `@renderify/llm` |
-| Anthropic       | `claude-sonnet-4-5`  | `@renderify/llm` |
+| Anthropic       | `claude-sonnet-5-6`  | `@renderify/llm` |
 | Google (Gemini) | `gemini-2.5-flash`   | `@renderify/llm` |
 | Ollama          | `qwen2.5-coder:7b`   | `@renderify/llm` |
 | LM Studio       | local server default | `@renderify/llm` |
@@ -29,6 +29,19 @@ precedence, including model aliases served by a custom endpoint.
 [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
 has higher token prices. Renderify uses Chat Completions for text, streaming
 and JSON Schema guidance. The template uses the Responses API for tool calls.
+
+## Upgrading the Anthropic default
+
+Anthropic [retired Claude Sonnet 4.5](https://platform.claude.com/docs/en/about-claude/model-deprecations)
+on November 30, 2026. Update both `@renderify/core` and `@renderify/llm`
+and remove any retired model pins. The interpreter now asks Claude to call
+`runtime_plan` with automatic tool selection, accepts plain JSON as a fallback,
+and validates both forms locally.
+
+[Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide)
+counts thinking tokens toward the output limit. Renderify uses low effort and
+an 18,432-token limit on this model. Set `providerOptions.maxTokens` to
+control that limit. A truncated plan fails validation and can be retried.
 
 ## Configuration
 
@@ -79,8 +92,7 @@ const anthropic = createLLMInterpreter({
   provider: "anthropic",
   providerOptions: {
     apiKey: "sk-ant-...",
-    model: "claude-sonnet-4-5",
-    maxTokens: 4096,
+    model: "claude-sonnet-5-6",
   },
 });
 

@@ -383,7 +383,7 @@ test("openai, anthropic, and google return shared RuntimePlan repair diagnostics
       fetchImpl: async () =>
         jsonResponse({
           id: "msg_diagnostics",
-          model: "claude-sonnet-4-5",
+          model: "claude-sonnet-5-6",
           content: [
             {
               type: "tool_use",
@@ -1448,7 +1448,7 @@ test("anthropic interpreter generates text response", async () => {
 
   const llm = new AnthropicLLMInterpreter({
     apiKey: "anthropic-key",
-    model: "claude-sonnet-4-5",
+    model: "custom-anthropic-model",
     baseUrl: "https://example.anthropic.test/v1",
     fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({
@@ -1459,7 +1459,7 @@ test("anthropic interpreter generates text response", async () => {
 
       return jsonResponse({
         id: "msg_001",
-        model: "claude-sonnet-4-5",
+        model: "custom-anthropic-model",
         usage: {
           input_tokens: 9,
           output_tokens: 12,
@@ -1479,13 +1479,15 @@ test("anthropic interpreter generates text response", async () => {
   });
 
   assert.equal(response.text, "anthropic text response");
-  assert.equal(response.model, "claude-sonnet-4-5");
+  assert.equal(response.model, "custom-anthropic-model");
   assert.equal(response.tokensUsed, 21);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, "https://example.anthropic.test/v1/messages");
   assert.equal(requests[0].headers.get("x-api-key"), "anthropic-key");
   assert.equal(requests[0].headers.get("anthropic-version"), "2023-06-01");
-  assert.equal(requests[0].body.model, "claude-sonnet-4-5");
+  assert.equal(requests[0].body.model, "custom-anthropic-model");
+  assert.equal(requests[0].body.max_tokens, 2048);
+  assert.equal(requests[0].body.output_config, undefined);
 });
 
 test("anthropic interpreter streams text response chunks", async () => {
@@ -1493,7 +1495,6 @@ test("anthropic interpreter streams text response chunks", async () => {
 
   const llm = new AnthropicLLMInterpreter({
     apiKey: "anthropic-key",
-    model: "claude-sonnet-4-5",
     baseUrl: "https://example.anthropic.test/v1",
     fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({
@@ -1507,7 +1508,7 @@ test("anthropic interpreter streams text response chunks", async () => {
             type: "message_start",
             message: {
               id: "msg_stream_1",
-              model: "claude-sonnet-4-5",
+              model: "claude-sonnet-5-6",
               usage: { input_tokens: 11 },
             },
           }),
@@ -1543,6 +1544,9 @@ test("anthropic interpreter streams text response chunks", async () => {
 
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, "https://example.anthropic.test/v1/messages");
+  assert.equal(requests[0].body.model, "claude-sonnet-5-6");
+  assert.equal(requests[0].body.max_tokens, 18_432);
+  assert.deepEqual(requests[0].body.output_config, { effort: "low" });
   assert.equal(requests[0].body.stream, true);
   assert.equal(chunks.length, 3);
   assert.equal(chunks[0].delta, "hello ");
@@ -1580,7 +1584,7 @@ test("anthropic interpreter validates structured runtime plan response", async (
       requests.push(parseBody(init?.body));
       return jsonResponse({
         id: "msg_002",
-        model: "claude-sonnet-4-5",
+        model: "claude-sonnet-5-6",
         usage: {
           input_tokens: 10,
           output_tokens: 13,
@@ -1602,20 +1606,21 @@ test("anthropic interpreter validates structured runtime plan response", async (
   });
 
   assert.equal(response.valid, true);
-  assert.equal(response.model, "claude-sonnet-4-5");
+  assert.equal(response.model, "claude-sonnet-5-6");
   assert.equal(response.tokensUsed, 23);
   assert.deepEqual(response.value, plan);
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].model, "claude-sonnet-4-5");
+  assert.equal(requests[0].model, "claude-sonnet-5-6");
   assert.ok(Array.isArray(requests[0].tools));
   assert.deepEqual(
     (requests[0].tools as Array<{ input_schema?: unknown }>)[0]?.input_schema,
     RUNTIME_PLAN_JSON_SCHEMA,
   );
-  assert.deepEqual(requests[0].tool_choice, {
-    type: "tool",
-    name: "runtime_plan",
-  });
+  assert.deepEqual(requests[0].tool_choice, { type: "auto" });
+  assert.equal(Object.hasOwn(requests[0], "temperature"), false);
+  assert.equal(requests[0].max_tokens, 18_432);
+  assert.deepEqual(requests[0].output_config, { effort: "low" });
+  assert.match(String(requests[0].system), /call the runtime_plan tool/i);
 });
 
 test("anthropic interpreter accepts structured tool_use payload", async () => {
@@ -1638,12 +1643,14 @@ test("anthropic interpreter accepts structured tool_use payload", async () => {
     fetchImpl: async (_input: RequestInfo | URL, _init?: RequestInit) =>
       jsonResponse({
         id: "msg_tool_001",
-        model: "claude-sonnet-4-5",
+        model: "claude-sonnet-5-6",
         usage: {
           input_tokens: 12,
           output_tokens: 9,
         },
         content: [
+          { type: "thinking", thinking: "Planning" },
+          { type: "text", text: "Here is the plan" },
           {
             type: "tool_use",
             id: "toolu_001",
@@ -1661,9 +1668,49 @@ test("anthropic interpreter accepts structured tool_use payload", async () => {
   });
 
   assert.equal(response.valid, true);
-  assert.equal(response.model, "claude-sonnet-4-5");
+  assert.equal(response.model, "claude-sonnet-5-6");
   assert.equal(response.tokensUsed, 21);
   assert.deepEqual(response.value, plan);
+});
+
+test("anthropic preserves a custom token limit and reports truncated responses", async () => {
+  const requests: Record<string, unknown>[] = [];
+  const llm = new AnthropicLLMInterpreter({
+    apiKey: "test-key",
+    maxTokens: 128,
+    fetchImpl: async (_url, init) => {
+      const body = parseBody(init?.body);
+      requests.push(body);
+      if (body.stream) {
+        return sseResponse([
+          'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"max_tokens"}}',
+          'event: message_stop\ndata: {"type":"message_stop"}',
+        ]);
+      }
+      return jsonResponse({
+        stop_reason: "max_tokens",
+        content: [{ type: "thinking", thinking: "Planning" }],
+        usage: { input_tokens: 10, output_tokens: 128 },
+      });
+    },
+  });
+  const prompt = "Build a dashboard";
+  const result = await llm.generateStructuredResponse({
+    prompt,
+    format: "runtime-plan",
+  });
+  assert.equal(result.valid, false);
+  assert.match(String(result.errors?.[0]), /max_tokens/);
+  assert.equal(result.tokensUsed, 138);
+  await assert.rejects(llm.generateResponse({ prompt }), /max_tokens/);
+  await assert.rejects(
+    llm.generateResponseStream({ prompt })[Symbol.asyncIterator]().next(),
+    /max_tokens/,
+  );
+  assert.deepEqual(
+    requests.map((request) => request.max_tokens),
+    [128, 128, 128],
+  );
 });
 
 test("google interpreter generates text response", async () => {
@@ -2332,7 +2379,7 @@ test("builtin llm stream providers cancel response bodies on early return", asyn
       create: (fetchImpl) =>
         new AnthropicLLMInterpreter({
           apiKey: "anthropic-key",
-          model: "claude-sonnet-4-5",
+          model: "claude-sonnet-5-6",
           fetchImpl,
         }),
     },
@@ -2466,7 +2513,7 @@ test("llm provider registry can create builtin anthropic interpreter", async () 
       fetchImpl: async (_input: RequestInfo | URL, _init?: RequestInit) =>
         jsonResponse({
           id: "msg_provider_anthropic",
-          model: "claude-sonnet-4-5",
+          model: "claude-sonnet-5-6",
           content: [{ type: "text", text: "ok-anthropic" }],
         }),
     },

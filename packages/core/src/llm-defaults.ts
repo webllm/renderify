@@ -11,7 +11,7 @@ export const LLM_PROVIDER_DEFAULTS = Object.freeze({
     "https://chatgpt.com/backend-api/codex",
     300_000,
   ),
-  anthropic: defaults("claude-sonnet-4-5", "https://api.anthropic.com/v1"),
+  anthropic: defaults("claude-sonnet-5-6", "https://api.anthropic.com/v1"),
   google: defaults(
     "gemini-2.5-flash",
     "https://generativelanguage.googleapis.com/v1beta",

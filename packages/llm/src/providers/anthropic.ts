@@ -53,6 +53,7 @@ interface AnthropicContentPart {
 interface AnthropicMessagesPayload {
   id?: string;
   model?: string;
+  stop_reason?: string | null;
   content?: AnthropicContentPart[];
   usage?: {
     input_tokens?: number;
@@ -87,6 +88,8 @@ interface AnthropicStreamPayload {
 }
 
 const DEFAULT_MAX_TOKENS = 2048;
+const TOKEN_LIMIT_ERROR =
+  "Anthropic reached max_tokens before finishing. Use a smaller plan or increase maxTokens.";
 const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
 const STRUCTURED_TOOL_NAME = "runtime_plan";
 export class AnthropicLLMInterpreter implements LLMInterpreter {
@@ -94,15 +97,14 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
   private options: Required<
     Pick<
       AnthropicLLMInterpreterOptions,
-      "baseUrl" | "model" | "timeoutMs" | "maxTokens" | "version"
+      "baseUrl" | "model" | "timeoutMs" | "version"
     >
   > &
     Omit<
       AnthropicLLMInterpreterOptions,
-      "baseUrl" | "model" | "timeoutMs" | "maxTokens" | "version" | "fetchImpl"
+      "baseUrl" | "model" | "timeoutMs" | "version" | "fetchImpl"
     > = {
     ...LLM_PROVIDER_DEFAULTS.anthropic,
-    maxTokens: DEFAULT_MAX_TOKENS,
     version: DEFAULT_ANTHROPIC_VERSION,
     apiKey: undefined,
     systemPrompt: undefined,
@@ -156,11 +158,24 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
     }
   }
 
+  private generationOptions() {
+    const { model, maxTokens } = this.options;
+    // Sonnet 5.6 counts adaptive thinking against the output limit. Keep the
+    // legacy budget for other models and respect explicit limits in all modes.
+    if (model === "claude-sonnet-5-6") {
+      return {
+        model,
+        max_tokens: maxTokens ?? DEFAULT_MAX_TOKENS + 16_384,
+        output_config: { effort: "low" },
+      };
+    }
+    return { model, max_tokens: maxTokens ?? DEFAULT_MAX_TOKENS };
+  }
+
   async generateResponse(req: LLMRequest): Promise<LLMResponse> {
     const payload = await this.requestMessages(
       {
-        model: this.options.model,
-        max_tokens: this.options.maxTokens,
+        ...this.generationOptions(),
         system: this.resolveSystemPrompt(req),
         messages: [
           {
@@ -172,6 +187,9 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
       req.signal,
     );
 
+    if (payload.stop_reason === "max_tokens") {
+      throw new Error(TOKEN_LIMIT_ERROR);
+    }
     const text = this.extractText(payload);
 
     return {
@@ -255,6 +273,9 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
         if (payload.error?.message) {
           throw new Error(`Anthropic error: ${payload.error.message}`);
         }
+        if (payload.delta?.stop_reason === "max_tokens") {
+          throw new Error(TOKEN_LIMIT_ERROR);
+        }
 
         if (typeof payload.message?.id === "string") {
           responseId = payload.message.id;
@@ -326,8 +347,7 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
             "anthropic-version": this.options.version,
           },
           body: JSON.stringify({
-            model: this.options.model,
-            max_tokens: this.options.maxTokens,
+            ...this.generationOptions(),
             system: this.resolveSystemPrompt(req),
             stream: true,
             messages: [
@@ -436,9 +456,7 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
 
     const payload = await this.requestMessages(
       {
-        model: this.options.model,
-        max_tokens: this.options.maxTokens,
-        temperature: 0,
+        ...this.generationOptions(),
         system: this.resolveStructuredSystemPrompt(req),
         tools: [
           {
@@ -448,10 +466,7 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
             input_schema: RUNTIME_PLAN_JSON_SCHEMA,
           },
         ],
-        tool_choice: {
-          type: "tool",
-          name: STRUCTURED_TOOL_NAME,
-        },
+        tool_choice: { type: "auto" },
         messages: [
           {
             role: "user",
@@ -471,11 +486,16 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
         ? JSON.stringify(toolInput)
         : this.extractText(payload);
 
-    if (text.trim().length === 0) {
+    const truncated = payload.stop_reason === "max_tokens";
+    if (truncated || text.trim().length === 0) {
       return {
         text,
         valid: false,
-        errors: ["Structured response content is empty"],
+        errors: [
+          truncated
+            ? TOKEN_LIMIT_ERROR
+            : "Structured response content is empty",
+        ],
         tokensUsed: this.extractTotalTokens(payload),
         model: payload.model ?? this.options.model,
         raw: {
@@ -565,7 +585,8 @@ export class AnthropicLLMInterpreter implements LLMInterpreter {
     const strictHint = req.strict === false ? "false" : "true";
     const defaultPrompt = [
       "You generate RuntimePlan JSON for Renderify.",
-      "Return only JSON with no markdown or explanations.",
+      `Call the ${STRUCTURED_TOOL_NAME} tool once with the complete plan as its input.`,
+      "If you cannot call the tool, return only the plan JSON without markdown or explanations.",
       'Use specVersion exactly as "runtime-plan/v1".',
       "Schema priority: id/version/root/capabilities must be valid.",
       "Do not reference local component modules such as main/app/root in root.module.",
