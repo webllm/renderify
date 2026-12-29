@@ -74,6 +74,17 @@ for (const name of libraryPackages) {
   );
 }
 
+// Resolve the shared provider settings through the public package exports.
+const llmRequire = createRequire(path.join(root, "packages/llm/package.json"));
+const { LLM_PROVIDER_DEFAULTS } = llmRequire("@renderify/core/llm-defaults");
+const llmEsm = await import(
+  pathToFileURL(path.join(root, "packages/llm/dist/llm.mjs")).href
+);
+assert.deepEqual(
+  Object.keys(LLM_PROVIDER_DEFAULTS).sort(),
+  llmEsm.defaultLLMProviderRegistry.list(),
+);
+
 for (const relativePath of [
   "packages/mcp-app/dist/view.mjs",
   "packages/mcp-app/dist/view.cjs",

@@ -1,3 +1,4 @@
+import { LLM_PROVIDER_DEFAULTS } from "./llm-defaults";
 import type { RuntimeSecurityPolicy } from "./security";
 
 export type SecurityProfileConfig =
@@ -19,22 +20,8 @@ const DEFAULT_RUNTIME_SPEC_VERSIONS = ["runtime-plan/v1"];
 const DEFAULT_RUNTIME_REMOTE_FALLBACK_CDNS = ["https://esm.sh"];
 const DEFAULT_JSPM_ALLOWED_NETWORK_HOSTS = ["ga.jspm.io", "cdn.jspm.io"];
 const DEFAULT_RUNTIME_AUTO_PIN_FETCH_TIMEOUT_MS = 4000;
-const DEFAULT_OPENAI_MODEL = "gpt-5-mini";
-const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
-const DEFAULT_OPENAI_CODEX_MODEL = "gpt-5.5";
 const OPENAI_CODEX_SPARK_MODEL = "gpt-5.3-codex-spark";
-const DEFAULT_OPENAI_CODEX_BASE_URL = "https://chatgpt.com/backend-api/codex";
-const DEFAULT_OPENAI_CODEX_TIMEOUT_MS = 300000;
 const DEFAULT_OPENAI_CODEX_SPARK_TIMEOUT_MS = 30000;
-const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5";
-const DEFAULT_ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1";
-const DEFAULT_GOOGLE_MODEL = "gemini-2.5-flash";
-const DEFAULT_GOOGLE_BASE_URL =
-  "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:7b";
-const DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434";
-const DEFAULT_LMSTUDIO_MODEL = "qwen2.5-coder-7b-instruct";
-const DEFAULT_LMSTUDIO_BASE_URL = "http://127.0.0.1:1234/v1";
 
 export interface RenderifyConfigValues {
   llmApiKey?: string;
@@ -129,9 +116,9 @@ export class DefaultRenderifyConfig implements RenderifyConfig {
       typeof overrides?.strictSecurity === "boolean";
     const defaultValues: RenderifyConfigValues = {
       llmProvider: "openai",
-      llmModel: DEFAULT_OPENAI_MODEL,
-      llmBaseUrl: DEFAULT_OPENAI_BASE_URL,
-      llmRequestTimeoutMs: 30000,
+      llmModel: LLM_PROVIDER_DEFAULTS.openai.model,
+      llmBaseUrl: LLM_PROVIDER_DEFAULTS.openai.baseUrl,
+      llmRequestTimeoutMs: LLM_PROVIDER_DEFAULTS.openai.timeoutMs,
       llmMaxRetries: 2,
       jspmCdnUrl: "https://ga.jspm.io/npm",
       strictSecurity: true,
@@ -235,14 +222,16 @@ function applyDerivedConfig(
     hasExplicitStrictSecurity: boolean;
   },
 ): RenderifyConfigValues {
-  const llmDefaults = resolveProviderLlmDefaults(input.llmProvider);
+  const provider = parseLlmProvider(input.llmProvider);
+  const llmDefaults = Object.hasOwn(LLM_PROVIDER_DEFAULTS, provider)
+    ? LLM_PROVIDER_DEFAULTS[provider as keyof typeof LLM_PROVIDER_DEFAULTS]
+    : undefined;
   const resolvedModel =
     !options.hasExplicitLlmModel && llmDefaults?.model
       ? llmDefaults.model
       : input.llmModel;
   const defaultTimeoutMs =
-    parseLlmProvider(input.llmProvider) === "openai-codex" &&
-    resolvedModel === OPENAI_CODEX_SPARK_MODEL
+    provider === "openai-codex" && resolvedModel === OPENAI_CODEX_SPARK_MODEL
       ? DEFAULT_OPENAI_CODEX_SPARK_TIMEOUT_MS
       : llmDefaults?.timeoutMs;
   const withProviderDefaults: RenderifyConfigValues = {
@@ -291,56 +280,6 @@ function applyDerivedConfig(
       ...toSecurityPolicyOverrides(strictPreset.securityPolicy),
     },
   };
-}
-
-function resolveProviderLlmDefaults(
-  provider: LLMProviderConfig,
-): { model: string; baseUrl: string; timeoutMs?: number } | undefined {
-  const normalizedProvider = parseLlmProvider(provider);
-  if (normalizedProvider === "openai") {
-    return {
-      model: DEFAULT_OPENAI_MODEL,
-      baseUrl: DEFAULT_OPENAI_BASE_URL,
-    };
-  }
-
-  if (normalizedProvider === "openai-codex") {
-    return {
-      model: DEFAULT_OPENAI_CODEX_MODEL,
-      baseUrl: DEFAULT_OPENAI_CODEX_BASE_URL,
-      timeoutMs: DEFAULT_OPENAI_CODEX_TIMEOUT_MS,
-    };
-  }
-
-  if (normalizedProvider === "anthropic") {
-    return {
-      model: DEFAULT_ANTHROPIC_MODEL,
-      baseUrl: DEFAULT_ANTHROPIC_BASE_URL,
-    };
-  }
-
-  if (normalizedProvider === "google") {
-    return {
-      model: DEFAULT_GOOGLE_MODEL,
-      baseUrl: DEFAULT_GOOGLE_BASE_URL,
-    };
-  }
-
-  if (normalizedProvider === "ollama") {
-    return {
-      model: DEFAULT_OLLAMA_MODEL,
-      baseUrl: DEFAULT_OLLAMA_BASE_URL,
-    };
-  }
-
-  if (normalizedProvider === "lmstudio") {
-    return {
-      model: DEFAULT_LMSTUDIO_MODEL,
-      baseUrl: DEFAULT_LMSTUDIO_BASE_URL,
-    };
-  }
-
-  return undefined;
 }
 
 function getEnvironmentValues(): Partial<RenderifyConfigValues> {

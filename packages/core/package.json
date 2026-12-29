@@ -11,6 +11,12 @@
       "require": "./dist/core.cjs",
       "default": "./dist/core.mjs"
     },
+    "./llm-defaults": {
+      "types": "./dist/llm-defaults.d.ts",
+      "import": "./dist/llm-defaults.mjs",
+      "require": "./dist/llm-defaults.cjs",
+      "default": "./dist/llm-defaults.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

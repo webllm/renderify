@@ -9,6 +9,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { LLMInterpreter } from "../../packages/core/src/index";
+import { LLM_PROVIDER_DEFAULTS } from "../../packages/core/src/llm-defaults";
 import {
   AnthropicLLMInterpreter,
   GoogleLLMInterpreter,
@@ -116,7 +117,7 @@ function resolveProviders(): GenerationEvalProvider[] {
     const config = readProviderEnv(providerName);
     return {
       name: providerName,
-      ...(config.model ? { model: config.model } : {}),
+      model: config.model ?? LLM_PROVIDER_DEFAULTS[providerName].model,
       createInterpreter: () => PROVIDER_FACTORIES[providerName](config),
     };
   });

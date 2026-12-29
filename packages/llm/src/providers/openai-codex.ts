@@ -6,6 +6,7 @@ import type {
   LLMStructuredRequest,
   LLMStructuredResponse,
 } from "@renderify/core";
+import { LLM_PROVIDER_DEFAULTS } from "@renderify/core/llm-defaults";
 import {
   acceptRuntimePlanCandidate,
   RUNTIME_PLAN_INTERACTION_GUIDANCE,
@@ -116,9 +117,6 @@ interface OpenAICodexInputMessage {
   }>;
 }
 
-const DEFAULT_BASE_URL = "https://chatgpt.com/backend-api/codex";
-const DEFAULT_MODEL = "gpt-5.5";
-const DEFAULT_TIMEOUT_MS = 300000;
 const DEFAULT_USER_AGENT = "codex_cli_rs/0.0.0 (Renderify)";
 const DEFAULT_INSTRUCTIONS = "You are Renderify Codex runtime.";
 const SPARK_MODEL = "gpt-5.3-codex-spark";
@@ -137,9 +135,7 @@ export class OpenAICodexLLMInterpreter implements LLMInterpreter {
       OpenAICodexLLMInterpreterOptions,
       "baseUrl" | "model" | "timeoutMs" | "userAgent" | "fetchImpl"
     > = {
-    baseUrl: DEFAULT_BASE_URL,
-    model: DEFAULT_MODEL,
-    timeoutMs: DEFAULT_TIMEOUT_MS,
+    ...LLM_PROVIDER_DEFAULTS["openai-codex"],
     userAgent: DEFAULT_USER_AGENT,
     apiKey: undefined,
     accessToken: undefined,

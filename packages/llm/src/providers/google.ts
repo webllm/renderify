@@ -6,6 +6,7 @@ import type {
   LLMStructuredRequest,
   LLMStructuredResponse,
 } from "@renderify/core";
+import { LLM_PROVIDER_DEFAULTS } from "@renderify/core/llm-defaults";
 import {
   acceptRuntimePlanCandidate,
   RUNTIME_PLAN_JSON_SCHEMA,
@@ -67,9 +68,6 @@ interface GoogleGenerateContentPayload {
   };
 }
 
-const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_MODEL = "gemini-2.5-flash";
-const DEFAULT_TIMEOUT_MS = 30000;
 export class GoogleLLMInterpreter implements LLMInterpreter {
   private readonly templates = new Map<string, string>();
   private options: Required<
@@ -79,9 +77,7 @@ export class GoogleLLMInterpreter implements LLMInterpreter {
       GoogleLLMInterpreterOptions,
       "baseUrl" | "model" | "timeoutMs" | "fetchImpl"
     > = {
-    baseUrl: DEFAULT_BASE_URL,
-    model: DEFAULT_MODEL,
-    timeoutMs: DEFAULT_TIMEOUT_MS,
+    ...LLM_PROVIDER_DEFAULTS.google,
     apiKey: undefined,
     systemPrompt: undefined,
   };

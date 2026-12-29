@@ -6,6 +6,7 @@ import type {
   LLMStructuredRequest,
   LLMStructuredResponse,
 } from "@renderify/core";
+import { LLM_PROVIDER_DEFAULTS } from "@renderify/core/llm-defaults";
 import {
   acceptRuntimePlanCandidate,
   RUNTIME_PLAN_JSON_SCHEMA,
@@ -89,10 +90,6 @@ interface OpenAIExtractedOutput {
   refusal?: string;
 }
 
-const DEFAULT_BASE_URL = "https://api.openai.com/v1";
-const DEFAULT_MODEL = "gpt-5-mini";
-const DEFAULT_TIMEOUT_MS = 30000;
-
 export class OpenAILLMInterpreter implements LLMInterpreter {
   private readonly templates = new Map<string, string>();
   private options: Required<
@@ -102,9 +99,7 @@ export class OpenAILLMInterpreter implements LLMInterpreter {
       OpenAILLMInterpreterOptions,
       "baseUrl" | "model" | "timeoutMs" | "fetchImpl"
     > = {
-    baseUrl: DEFAULT_BASE_URL,
-    model: DEFAULT_MODEL,
-    timeoutMs: DEFAULT_TIMEOUT_MS,
+    ...LLM_PROVIDER_DEFAULTS.openai,
     apiKey: undefined,
     organization: undefined,
     project: undefined,

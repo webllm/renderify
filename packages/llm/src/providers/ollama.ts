@@ -6,6 +6,7 @@ import type {
   LLMStructuredRequest,
   LLMStructuredResponse,
 } from "@renderify/core";
+import { LLM_PROVIDER_DEFAULTS } from "@renderify/core/llm-defaults";
 import { acceptRuntimePlanCandidate } from "@renderify/ir";
 import {
   createLLMReliabilityState,
@@ -45,10 +46,6 @@ interface OllamaGeneratePayload {
   error?: string;
 }
 
-const DEFAULT_BASE_URL = "http://127.0.0.1:11434";
-const DEFAULT_MODEL = "qwen2.5-coder:7b";
-const DEFAULT_TIMEOUT_MS = 30000;
-
 export class OllamaLLMInterpreter implements LLMInterpreter {
   private readonly templates = new Map<string, string>();
   private options: Required<
@@ -58,9 +55,7 @@ export class OllamaLLMInterpreter implements LLMInterpreter {
       OllamaLLMInterpreterOptions,
       "baseUrl" | "model" | "timeoutMs" | "fetchImpl"
     > = {
-    baseUrl: DEFAULT_BASE_URL,
-    model: DEFAULT_MODEL,
-    timeoutMs: DEFAULT_TIMEOUT_MS,
+    ...LLM_PROVIDER_DEFAULTS.ollama,
     keepAlive: undefined,
     systemPrompt: undefined,
   };

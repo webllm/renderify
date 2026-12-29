@@ -3,6 +3,7 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   entry: {
     core: "src/index.ts",
+    "llm-defaults": "src/llm-defaults.ts",
   },
   format: ["esm", "cjs"],
   dts: {

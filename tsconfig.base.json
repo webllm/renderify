@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "paths": {
+      "@renderify/core/llm-defaults": ["./packages/core/src/llm-defaults.ts"],
       "@renderify/*": ["./packages/*/src"]
     },
     "esModuleInterop": true,
