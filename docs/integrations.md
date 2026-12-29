@@ -60,7 +60,7 @@ const render_ui = tool({
 export async function POST(request: Request) {
   const { messages }: { messages: UIMessage[] } = await request.json();
   return streamText({
-    model: openai("gpt-5-mini"),
+    model: openai.responses("gpt-6.1-terra"),
     system: RUNTIME_PLAN_INTERACTION_GUIDANCE,
     messages: await convertToModelMessages(messages),
     tools: { render_ui },

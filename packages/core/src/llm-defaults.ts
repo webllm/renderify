@@ -5,7 +5,7 @@ function defaults(model: string, baseUrl: string, timeoutMs = 30_000) {
 }
 
 export const LLM_PROVIDER_DEFAULTS = Object.freeze({
-  openai: defaults("gpt-5-mini", "https://api.openai.com/v1"),
+  openai: defaults("gpt-6.1-terra", "https://api.openai.com/v1"),
   "openai-codex": defaults(
     "gpt-5.5",
     "https://chatgpt.com/backend-api/codex",

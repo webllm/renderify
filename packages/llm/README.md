@@ -40,7 +40,6 @@ const llm = createLLMInterpreter({
   provider: "openai",
   providerOptions: {
     apiKey: process.env.RENDERIFY_LLM_API_KEY,
-    model: "gpt-4o-mini",
   },
 });
 

@@ -11,7 +11,7 @@ test("config loads default security profile and runtime defaults", async () => {
 
   assert.equal(config.get("securityProfile"), "balanced");
   assert.equal(config.get("llmProvider"), "openai");
-  assert.equal(config.get("llmModel"), "gpt-5-mini");
+  assert.equal(config.get("llmModel"), "gpt-6.1-terra");
   assert.equal(config.get("llmBaseUrl"), "https://api.openai.com/v1");
   assert.equal(config.get("llmRequestTimeoutMs"), 30000);
   assert.equal(config.get("llmMaxRetries"), 2);
@@ -152,7 +152,7 @@ test("config reads llm provider values from env", async () => {
     process.env.RENDERIFY_LLM_STRUCTURED_FALLBACK_TEXT;
 
   process.env.RENDERIFY_LLM_PROVIDER = "openai";
-  process.env.RENDERIFY_LLM_MODEL = "gpt-5-mini";
+  process.env.RENDERIFY_LLM_MODEL = "custom-openai-model";
   process.env.RENDERIFY_LLM_BASE_URL = "https://example.local/v1";
   process.env.RENDERIFY_LLM_TIMEOUT_MS = "12000";
   process.env.RENDERIFY_LLM_MAX_RETRIES = "0";
@@ -164,7 +164,7 @@ test("config reads llm provider values from env", async () => {
     await config.load();
 
     assert.equal(config.get("llmProvider"), "openai");
-    assert.equal(config.get("llmModel"), "gpt-5-mini");
+    assert.equal(config.get("llmModel"), "custom-openai-model");
     assert.equal(config.get("llmBaseUrl"), "https://example.local/v1");
     assert.equal(config.get("llmRequestTimeoutMs"), 12000);
     assert.equal(config.get("llmMaxRetries"), 0);

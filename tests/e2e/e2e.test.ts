@@ -282,7 +282,7 @@ test("e2e: cli probe-plan reports dependency preflight failures", async () => {
   }
 });
 
-test("e2e: cli uses openai provider when configured", async () => {
+test("e2e: cli uses the OpenAI default model when none is configured", async () => {
   const tempDir = await mkdtemp(
     path.join(os.tmpdir(), "renderify-e2e-openai-"),
   );
@@ -295,7 +295,7 @@ test("e2e: cli uses openai provider when configured", async () => {
       RENDERIFY_LLM_PROVIDER: "openai",
       RENDERIFY_LLM_API_KEY: "test-key",
       RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${port}/v1`,
-      RENDERIFY_LLM_MODEL: "gpt-5-mini",
+      RENDERIFY_LLM_MODEL: "",
     });
 
     assert.equal(result.code, 0, result.stderr);
@@ -311,7 +311,7 @@ test("e2e: cli uses openai provider when configured", async () => {
     assert.equal(plan.version, 1);
     assert.equal(plan.root.type, "element");
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].model, "gpt-5-mini");
+    assert.equal(requests[0].model, "gpt-6.1-terra");
 
     const responseFormat = requests[0].response_format as {
       type?: string;
@@ -382,7 +382,7 @@ test("e2e: playground api supports prompt and stream flow", async () => {
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
   });
 
   try {
@@ -476,7 +476,7 @@ test("e2e: playground prompt endpoints auto-hydrate source import module manifes
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
     RENDERIFY_SECURITY_PROFILE: "relaxed",
   });
 
@@ -549,7 +549,7 @@ test("e2e: playground prints llm request/response logs by default", async () => 
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
   });
 
   let playgroundStdout = "";
@@ -582,7 +582,7 @@ test("e2e: playground prints llm request/response logs by default", async () => 
       /\[playground-llm\].*request#\d+ POST .*chat\/completions/,
     );
     assert.match(playgroundStdout, /"authorization":"\[REDACTED\]"/);
-    assert.match(playgroundStdout, /"body":\{"model":"gpt-5-mini"/);
+    assert.match(playgroundStdout, /"body":\{"model":"custom-openai-model"/);
     assert.match(playgroundStdout, /"contentRedacted":true/);
     assert.doesNotMatch(playgroundStdout, /llm terminal log prompt/);
     assert.doesNotMatch(playgroundStdout, /OpenAI provider plan/);
@@ -612,7 +612,7 @@ test("e2e: playground bounds and redacts oversized llm logs", async () => {
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
   });
   let playgroundStdout = "";
   processHandle.stdout.on("data", (chunk: Buffer | string) => {
@@ -767,7 +767,7 @@ test("e2e: playground debug mode exposes inbound/outbound request distribution",
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
   });
 
   try {
@@ -857,7 +857,7 @@ test("e2e: single-shot llm mode fails closed without extra requests", async () =
     RENDERIFY_LLM_PROVIDER: "openai",
     RENDERIFY_LLM_API_KEY: "test-key",
     RENDERIFY_LLM_BASE_URL: `http://127.0.0.1:${openaiPort}/v1`,
-    RENDERIFY_LLM_MODEL: "gpt-5-mini",
+    RENDERIFY_LLM_MODEL: "custom-openai-model",
     RENDERIFY_LLM_USE_STRUCTURED_OUTPUT: "true",
     RENDERIFY_LLM_STRUCTURED_RETRY: "false",
     RENDERIFY_LLM_STRUCTURED_FALLBACK_TEXT: "false",
@@ -1963,7 +1963,7 @@ async function startFakeOpenAIServer(
 
         sendJson(res, 200, {
           id: "chatcmpl_e2e_openai",
-          model: "gpt-5-mini",
+          model: body.model,
           ...(options.responsePadding
             ? { debug_padding: options.responsePadding }
             : {}),
@@ -2149,7 +2149,7 @@ async function startFakeOpenAIServerSourceRuntimePlan(port: number): Promise<{
 
         sendJson(res, 200, {
           id: "chatcmpl_e2e_openai_source_runtime",
-          model: "gpt-5-mini",
+          model: body.model,
           usage: {
             total_tokens: 128,
           },
@@ -2242,7 +2242,7 @@ async function startFakeOpenAIServerStructuredInvalidResponse(
 
         sendJson(res, 200, {
           id: "chatcmpl_e2e_openai_structured_invalid",
-          model: "gpt-5-mini",
+          model: body.model,
           usage: {
             total_tokens: 64,
           },

@@ -528,7 +528,7 @@ isSafePath("__proto__.hack"); // => false
   },
   "metadata": {
     "sourcePrompt": "Build an analytics dashboard",
-    "sourceModel": "gpt-5-mini",
+    "sourceModel": "gpt-6.1-terra",
     "tags": ["dashboard", "analytics"]
   }
 }

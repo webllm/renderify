@@ -41,7 +41,7 @@ test("openai interpreter generates text response", async () => {
 
   const llm = new OpenAILLMInterpreter({
     apiKey: "test-key",
-    model: "gpt-5-mini",
+    model: "custom-openai-model",
     baseUrl: "https://example.openai.test/v1",
     fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({
@@ -51,7 +51,7 @@ test("openai interpreter generates text response", async () => {
 
       return jsonResponse({
         id: "chatcmpl_text_1",
-        model: "gpt-5-mini",
+        model: "custom-openai-model",
         usage: {
           total_tokens: 42,
         },
@@ -76,14 +76,14 @@ test("openai interpreter generates text response", async () => {
   });
 
   assert.equal(response.text, "runtime text response");
-  assert.equal(response.model, "gpt-5-mini");
+  assert.equal(response.model, "custom-openai-model");
   assert.equal(response.tokensUsed, 42);
   assert.equal(requests.length, 1);
   assert.equal(
     requests[0].url,
     "https://example.openai.test/v1/chat/completions",
   );
-  assert.equal(requests[0].body.model, "gpt-5-mini");
+  assert.equal(requests[0].body.model, "custom-openai-model");
 
   const messages = requests[0].body.messages as Array<{ role: string }>;
   assert.ok(Array.isArray(messages));
@@ -96,7 +96,6 @@ test("openai interpreter streams text response chunks", async () => {
 
   const llm = new OpenAILLMInterpreter({
     apiKey: "test-key",
-    model: "gpt-5-mini",
     baseUrl: "https://example.openai.test/v1",
     fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({
@@ -107,17 +106,17 @@ test("openai interpreter streams text response chunks", async () => {
       return sseResponse([
         `data: ${JSON.stringify({
           id: "chatcmpl_stream_1",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           choices: [{ delta: { content: "hello " } }],
         })}`,
         `data: ${JSON.stringify({
           id: "chatcmpl_stream_1",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           choices: [{ delta: { content: "world" } }],
         })}`,
         `data: ${JSON.stringify({
           id: "chatcmpl_stream_1",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           usage: { total_tokens: 77 },
           choices: [],
         })}`,
@@ -138,6 +137,7 @@ test("openai interpreter streams text response chunks", async () => {
     requests[0].url,
     "https://example.openai.test/v1/chat/completions",
   );
+  assert.equal(requests[0].body.model, "gpt-6.1-terra");
   assert.equal(requests[0].body.stream, true);
   assert.deepEqual(requests[0].body.stream_options, {
     include_usage: true,
@@ -160,7 +160,7 @@ test("openai interpreter retries transient network errors", async () => {
 
   const llm = new OpenAILLMInterpreter({
     apiKey: "test-key",
-    model: "gpt-5-mini",
+    model: "gpt-6.1-terra",
     baseUrl: "https://example.openai.test/v1",
     reliability: {
       maxRetries: 2,
@@ -178,7 +178,7 @@ test("openai interpreter retries transient network errors", async () => {
 
       return jsonResponse({
         id: "chatcmpl_retry_1",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         choices: [
           {
             message: {
@@ -279,7 +279,7 @@ test("openai interpreter validates structured runtime plan response", async () =
 
       return jsonResponse({
         id: "chatcmpl_structured_1",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         usage: {
           total_tokens: 111,
         },
@@ -301,10 +301,16 @@ test("openai interpreter validates structured runtime plan response", async () =
   });
 
   assert.equal(response.valid, true);
-  assert.equal(response.model, "gpt-5-mini");
+  assert.equal(response.model, "gpt-6.1-terra");
   assert.equal(response.tokensUsed, 111);
   assert.deepEqual(response.value, plan);
 
+  assert.equal(requests[0].model, "gpt-6.1-terra");
+  assert.deepEqual(Object.keys(requests[0]).sort(), [
+    "messages",
+    "model",
+    "response_format",
+  ]);
   const responseFormat = requests[0].response_format as {
     type: string;
     json_schema?: { name?: string; strict?: boolean; schema?: unknown };
@@ -324,7 +330,7 @@ test("openai interpreter marks invalid structured JSON as invalid result", async
     fetchImpl: async (_input: RequestInfo | URL, _init?: RequestInit) => {
       return jsonResponse({
         id: "chatcmpl_structured_2",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         choices: [
           {
             message: {
@@ -368,7 +374,7 @@ test("openai, anthropic, and google return shared RuntimePlan repair diagnostics
       fetchImpl: async () =>
         jsonResponse({
           id: "chatcmpl_diagnostics",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           choices: [{ message: { content } }],
         }),
     }),
@@ -418,7 +424,7 @@ test("openai interpreter normalizes a recoverable plan with a fallback id", asyn
     fetchImpl: async () =>
       jsonResponse({
         id: "chatcmpl_normalize",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         choices: [
           {
             message: {
@@ -452,7 +458,7 @@ test("openai interpreter accepts fenced json in structured mode", async () => {
     fetchImpl: async (_input: RequestInfo | URL, _init?: RequestInit) => {
       return jsonResponse({
         id: "chatcmpl_structured_3",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         choices: [
           {
             message: {
@@ -2294,13 +2300,13 @@ test("builtin llm stream providers cancel response bodies on early return", asyn
     {
       name: "openai",
       payload: `data: ${JSON.stringify({
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         choices: [{ delta: { content: "openai" } }],
       })}\n\n`,
       create: (fetchImpl) =>
         new OpenAILLMInterpreter({
           apiKey: "test-key",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           fetchImpl,
         }),
     },
@@ -2412,7 +2418,7 @@ test("llm provider registry can create builtin openai interpreter", async () => 
       fetchImpl: async (_input: RequestInfo | URL, _init?: RequestInit) =>
         jsonResponse({
           id: "chatcmpl_provider_openai",
-          model: "gpt-5-mini",
+          model: "gpt-6.1-terra",
           choices: [{ message: { content: "ok" } }],
         }),
     },

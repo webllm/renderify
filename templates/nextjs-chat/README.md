@@ -29,8 +29,9 @@ pnpm dev
 Open http://localhost:3000 and ask for something interactive, such as "Plan a
 weekly budget with editable categories".
 
-`OPENAI_MODEL` selects any OpenAI model with tool calling (`gpt-5-mini` by
-default). To use another provider, swap `@ai-sdk/openai` for its AI SDK
+`OPENAI_MODEL` selects a model with tool calling on the Responses API. It
+defaults to `gpt-6.1-terra`. Remove outdated pins from `.env.local` to use
+the default. To use another provider, swap `@ai-sdk/openai` for its AI SDK
 provider in `route.ts`.
 
 ## Copying this template

@@ -11,12 +11,24 @@ Renderify supports multiple LLM providers for generating UI from natural languag
 
 | Provider        | Default Model        | Package          |
 | --------------- | -------------------- | ---------------- |
-| OpenAI          | `gpt-5-mini`         | `@renderify/llm` |
-| OpenAI Codex    | `gpt-5.5`           | `@renderify/llm` |
+| OpenAI          | `gpt-6.1-terra`      | `@renderify/llm` |
+| OpenAI Codex    | `gpt-5.5`            | `@renderify/llm` |
 | Anthropic       | `claude-sonnet-4-5`  | `@renderify/llm` |
 | Google (Gemini) | `gemini-2.5-flash`   | `@renderify/llm` |
 | Ollama          | `qwen2.5-coder:7b`   | `@renderify/llm` |
 | LM Studio       | local server default | `@renderify/llm` |
+
+## Upgrading the OpenAI default
+
+OpenAI [shut down GPT-5 mini](https://developers.openai.com/api/docs/deprecations)
+on December 11, 2026. Remove retired model pins from `RENDERIFY_LLM_MODEL`
+and `providerOptions.model` to follow the new default. The Next.js chat
+template reads `OPENAI_MODEL` separately. Explicit overrides still take
+precedence, including model aliases served by a custom endpoint.
+
+[GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+has higher token prices. Renderify uses Chat Completions for text, streaming
+and JSON Schema guidance. The template uses the Responses API for tool calls.
 
 ## Configuration
 
@@ -34,7 +46,7 @@ renderify auth codex login
 RENDERIFY_LLM_PROVIDER=openai-codex renderify playground
 
 # Optional: custom model
-RENDERIFY_LLM_MODEL=gpt-5-mini
+RENDERIFY_LLM_MODEL=gpt-6.1-terra
 
 # Optional: custom base URL (for proxies or self-hosted)
 RENDERIFY_LLM_BASE_URL=https://api.openai.com/v1
@@ -56,7 +68,7 @@ const openai = createLLMInterpreter({
   provider: "openai",
   providerOptions: {
     apiKey: "sk-...",
-    model: "gpt-5-mini",
+    model: "gpt-6.1-terra",
     baseUrl: "https://api.openai.com/v1",
     timeoutMs: 30000,
   },

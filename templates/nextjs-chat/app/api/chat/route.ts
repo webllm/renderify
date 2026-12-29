@@ -47,7 +47,9 @@ const renderUi = tool({
 export async function POST(request: Request) {
   const { messages }: { messages: UIMessage[] } = await request.json();
   const result = streamText({
-    model: openai(process.env.OPENAI_MODEL ?? "gpt-5-mini"),
+    model: openai.responses(
+      process.env.OPENAI_MODEL?.trim() || "gpt-6.1-terra",
+    ),
     system: SYSTEM_PROMPT,
     messages: await convertToModelMessages(messages),
     tools: { render_ui: renderUi },
